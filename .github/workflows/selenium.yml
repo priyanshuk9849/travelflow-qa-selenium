@@ -1,0 +1,25 @@
+name: Selenium regression
+on:
+  workflow_dispatch:
+  push:
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: maven
+      - name: Run TestNG suite
+        run: mvn -B clean test -Dheadless=true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: selenium-evidence
+          path: |
+            target/surefire-reports
+            target/screenshots

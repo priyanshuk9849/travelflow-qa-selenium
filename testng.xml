@@ -1,0 +1,14 @@
+<!DOCTYPE suite SYSTEM "https://testng.org/testng-1.0.dtd">
+<suite name="Travel website regression" parallel="none" verbose="1">
+  <listeners><listener class-name="com.travelqa.core.EvidenceListener"/></listeners>
+  <test name="Local authorized travel fixture">
+    <classes>
+      <class name="com.travelqa.tests.NavigationTests"/>
+      <class name="com.travelqa.tests.SearchTests"/>
+      <class name="com.travelqa.tests.ValidationTests"/>
+      <class name="com.travelqa.tests.ResultsTests"/>
+      <class name="com.travelqa.tests.AccountTests"/>
+      <class name="com.travelqa.tests.BookingTests"/>
+    </classes>
+  </test>
+</suite>

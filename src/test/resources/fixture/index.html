@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>TravelQA Practice Portal</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;background:#eef4f9;color:#14283c;margin:0}header{background:#12375d;color:white;padding:22px}header h1{margin:0}main{max-width:1080px;margin:22px auto;padding:18px}nav{display:flex;flex-wrap:wrap;gap:8px;padding:18px;background:white}button,select,input{font:inherit;padding:10px;border:1px solid #a6b8cc;border-radius:7px}button{cursor:pointer;background:#1768ab;color:white;font-weight:650}button[aria-pressed=true]{background:#143451}section{background:white;padding:20px;margin:16px 0;border-radius:12px}form{display:flex;flex-wrap:wrap;align-items:end;gap:14px}label{display:flex;flex-direction:column;gap:6px;font-weight:600}label[hidden],section[hidden],div[hidden]{display:none}#error,#bookingError{color:#a22039;font-weight:700}article{border:1px solid #ccd8e4;padding:14px;margin:10px 0;border-radius:8px}footer{color:#526d85;text-align:center;padding:20px}input,select{background:#fff;color:#14283c}a{color:#1263a0}.notice{background:#fff5cf;color:#704c00;padding:10px}#loginModal,#detail,#checkout{border:2px solid #1768ab}#confirmation{border:2px solid #198158}
+</style>
+</head>
+<body>
+<header><h1 id="appTitle">TravelQA Practice Portal</h1><p>Independent synthetic travel fixture • No live services, payments, OTPs or bookings</p><button id="loginOpen">Account</button> <button id="myTrips">My Trips</button></header>
+<nav id="navigation" aria-label="Travel modules"></nav>
+<main>
+<section id="searchPanel">
+<h2 id="moduleTitle">Flights</h2>
+<div class="notice">Test data only. All results and confirmations are fictional.</div>
+<form id="searchForm">
+<label id="fromGroup">From<input id="from" placeholder="Origin"></label>
+<button type="button" id="swap">Swap</button>
+<label>Destination<input id="destination" placeholder="Destination"></label>
+<label>Departure / check-in<input id="departure" placeholder="YYYY-MM-DD"></label>
+<label id="tripTypeGroup">Trip type<select id="tripType"><option value="oneway">One way</option><option value="roundtrip">Round trip</option></select></label>
+<label id="returnGroup" hidden>Return / check-out<input id="returnDate" placeholder="YYYY-MM-DD"></label>
+<label>Travellers<select id="travellers"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option></select></label>
+<button id="search" type="submit">Search</button>
+</form><p id="error" role="alert" hidden></p>
+</section>
+<section id="results" hidden>
+<h2 id="resultsHeading"></h2><p id="resultCount"></p>
+<label>Sort<select id="sort"><option value="recommended">Recommended</option><option value="low">Price low to high</option><option value="high">Price high to low</option></select></label>
+<label>Filter<select id="filter"><option value="all">All</option><option value="standard">Standard</option><option value="premium">Premium</option></select></label>
+<div id="resultItems"></div>
+</section>
+<section id="detail" hidden><h2 id="detailTitle"></h2><p id="detailPrice"></p><p>Fictional option for testing user flow.</p><button id="continueBooking">Continue to practice checkout</button> <button id="detailClose">Close</button></section>
+<section id="checkout" hidden>
+<h2>Practice checkout</h2><p id="checkoutSummary"></p>
+<form id="bookingForm">
+<label>Traveller name<input id="travellerName" placeholder="Practice traveller"></label>
+<label>Email<input id="travellerEmail" placeholder="test@example.invalid"></label>
+<label>Payment mode<select id="paymentMode"><option value="">Choose</option><option value="test">Test payment</option></select></label>
+<label><span>Accept practice terms</span><input type="checkbox" id="acceptTerms"></label>
+<button id="confirmBooking" type="submit">Confirm synthetic booking</button>
+</form><p id="bookingError" role="alert" hidden></p>
+</section>
+<section id="confirmation" hidden><h2 id="confirmationTitle">Practice booking confirmed</h2><p id="bookingReference"></p><p id="bookingStatus"></p><button id="cancelBooking">Cancel synthetic booking</button></section>
+<section id="trips" hidden><h2>Practice Trips</h2><p id="tripsText"></p></section>
+<section id="loginModal" hidden><h2>Account validation</h2><p>No OTP or authentication is sent.</p><label>Mobile number<input id="mobile" inputmode="numeric"></label><button id="loginValidate">Validate</button> <button id="loginClose">Close</button><p id="loginMessage" role="status" hidden></p></section>
+</main><footer>Independent QA practice fixture; not affiliated with MakeMyTrip.</footer>
+<script>
+const modules={FLIGHTS:["Flights",true,true],HOTELS:["Hotels",false,true],VILLAS:["Villas & Homestays",false,true],TRAINS:["Trains",true,false],BUSES:["Buses",true,false],CABS:["Cabs",true,false],HOLIDAYS:["Holiday Packages",false,true],ACTIVITIES:["Tours & Attractions",false,false],VISA:["Visa",false,false],FOREX:["Forex",false,false],INSURANCE:["Travel Insurance",false,true]};
+const el=id=>document.getElementById(id);
+let module="FLIGHTS",chosen=null,selection=[],booking=null;
+const show=(id,yes=true)=>el(id).hidden=!yes;
+const text=(id,value)=>el(id).textContent=value;
+const today=()=>new Date().toISOString().slice(0,10);
+const validDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s)&&!Number.isNaN(Date.parse(s+"T00:00:00Z"))&&new Date(s+"T00:00:00Z").toISOString().slice(0,10)===s;
+function openModule(key){
+ module=key;
+ text("moduleTitle",modules[key][0]);
+ show("fromGroup",modules[key][1]);el("swap").hidden=!modules[key][1];
+ show("tripTypeGroup",key==="FLIGHTS");
+ show("returnGroup",modules[key][2]&&key!=="FLIGHTS");
+ el("tripType").value="oneway";
+ el("from").value="";el("destination").value="";el("departure").value="";el("returnDate").value="";el("travellers").value="1";
+ ["error","results","detail","checkout","confirmation","trips"].forEach(id=>show(id,false));
+ document.querySelectorAll("[data-module]").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.module===key)));
+}
+for(const [key,value] of Object.entries(modules)){const button=document.createElement("button");button.type="button";button.textContent=value[0];button.dataset.module=key;button.onclick=()=>openModule(key);el("navigation").append(button)}
+el("tripType").onchange=()=>show("returnGroup",el("tripType").value==="roundtrip");
+el("swap").onclick=()=>{const a=el("from").value;el("from").value=el("destination").value;el("destination").value=a};
+function error(message){text("error",message);show("error");show("results",false)}
+el("searchForm").onsubmit=e=>{
+ e.preventDefault();show("error",false);show("detail",false);show("checkout",false);show("confirmation",false);
+ const from=el("from").value.trim(),dest=el("destination").value.trim(),depart=el("departure").value.trim(),ret=el("returnDate").value.trim();
+ if(modules[module][1]&&!from)return error("Origin is required");
+ if(!dest)return error("Destination is required");
+ if(modules[module][1]&&from.toLowerCase()===dest.toLowerCase())return error("Origin and destination must differ");
+ if(!validDate(depart))return error("Enter a valid departure date");
+ if(depart<today())return error("Departure cannot be in the past");
+ if(!el("returnGroup").hidden&&(!validDate(ret)||ret<=depart))return error("Return date must be after departure");
+ const opts=[{name:"Comfort option",price:4200,category:"standard"},{name:"Flexible option",price:2900,category:"standard"},{name:"Premium option",price:6800,category:"premium"}];
+ selection=dest.toLowerCase()==="unavailable"?[]:opts;
+ text("resultsHeading",modules[module][0]+" results: "+(modules[module][1]?from+" to ":"")+dest);
+ el("sort").value="recommended";el("filter").value="all";render();show("results");
+};
+function render(){
+ let items=[...selection];
+ if(el("filter").value!=="all")items=items.filter(x=>x.category===el("filter").value);
+ if(el("sort").value==="low")items.sort((a,b)=>a.price-b.price);
+ if(el("sort").value==="high")items.sort((a,b)=>b.price-a.price);
+ el("resultItems").replaceChildren();text("resultCount",items.length+" options");
+ for(const item of items){const d=document.createElement("article");d.dataset.price=String(item.price);d.dataset.category=item.category;const h=document.createElement("h3");h.textContent=item.name;const p=document.createElement("p");p.textContent="₹"+item.price+" · "+item.category;const b=document.createElement("button");b.className="details";b.textContent="View details";b.onclick=()=>{chosen=item;text("detailTitle",item.name);text("detailPrice","₹"+item.price);show("detail")};d.append(h,p,b);el("resultItems").append(d)}
+}
+el("sort").onchange=render;el("filter").onchange=render;
+el("detailClose").onclick=()=>show("detail",false);
+el("continueBooking").onclick=()=>{text("checkoutSummary",modules[module][0]+" • "+chosen.name+" • ₹"+chosen.price);show("checkout");show("bookingError",false)};
+el("bookingForm").onsubmit=e=>{
+ e.preventDefault();const name=el("travellerName").value.trim(),email=el("travellerEmail").value.trim();
+ const fail=m=>{text("bookingError",m);show("bookingError")};
+ if(!name)return fail("Traveller name is required");
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email))return fail("Valid email is required");
+ if(el("paymentMode").value!=="test")return fail("Choose test payment");
+ if(!el("acceptTerms").checked)return fail("Accept practice terms");
+ booking={reference:"QA-"+Math.random().toString(36).slice(2,10).toUpperCase(),status:"CONFIRMED",module:modules[module][0],amount:chosen.price};
+ sessionStorage.setItem("practiceBooking",JSON.stringify(booking));show("bookingError",false);show("checkout",false);text("bookingReference",booking.reference);text("bookingStatus",booking.status);el("cancelBooking").disabled=false;show("confirmation");
+};
+el("cancelBooking").onclick=()=>{if(!booking)return;booking.status="CANCELLED";sessionStorage.setItem("practiceBooking",JSON.stringify(booking));text("bookingStatus",booking.status);el("cancelBooking").disabled=true};
+el("myTrips").onclick=()=>{const b=JSON.parse(sessionStorage.getItem("practiceBooking")||"null");text("tripsText",b?b.reference+" • "+b.module+" • "+b.status:"No practice bookings");show("trips")};
+el("loginOpen").onclick=()=>{show("loginModal");show("loginMessage",false);el("mobile").value=""};
+el("loginClose").onclick=()=>show("loginModal",false);
+el("loginValidate").onclick=()=>{text("loginMessage",/^[6-9]\d{9}$/.test(el("mobile").value)?"Valid format; no OTP sent":"Enter a valid 10-digit mobile number");show("loginMessage")};
+openModule("FLIGHTS");
+</script>
+</body>
+</html>
